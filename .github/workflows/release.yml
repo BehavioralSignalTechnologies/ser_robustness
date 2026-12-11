@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [pyproject.toml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether the release exists
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists, nothing to do."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Extract the CHANGELOG entry
+        if: steps.existing.outputs.found == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: python
+        run: |
+          import os
+          import re
+          import sys
+
+          version = os.environ["VERSION"]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          match = re.search(rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
+          if not match:
+              sys.exit(f"CHANGELOG.md has no '## [{version}]' entry; add it before bumping the version.")
+
+          # GitHub keeps hard line breaks in release notes, so join wrapped lines back into one line per paragraph.
+          lines, current = [], ""
+          for line in match.group(1).strip().splitlines():
+              if not line.strip() or line.startswith(("#", "- ")):
+                  if current:
+                      lines.append(current)
+                  current = line if line.strip() else ""
+                  if not line.strip():
+                      lines.append("")
+              else:
+                  current = f"{current} {line.strip()}" if current else line.strip()
+          if current:
+              lines.append(current)
+          open("release-notes.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
+
+      - name: Tag and publish the release
+        if: steps.existing.outputs.found == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file release-notes.md

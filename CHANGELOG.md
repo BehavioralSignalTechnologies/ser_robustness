@@ -1,8 +1,16 @@
 # Changelog
 
 All notable changes to RobuSER. Versions follow [semantic versioning](https://semver.org/); every pull request that
-changes behaviour bumps the version and adds an entry here. Install a version with
+changes behaviour bumps the version in `pyproject.toml` and adds a `## [<version>]` entry here. When it merges to
+`main`, the [Release workflow](./.github/workflows/release.yml) tags the merge commit `v<version>` and publishes a
+GitHub Release with that entry as its notes; it fails if the entry is missing. Install a version with
 `uv pip install "git+https://github.com/BehavioralSignalTechnologies/ser_robustness.git@v<version>"`.
+
+## [Unreleased]
+
+### Documentation
+- The README has an errata note with the correct values of the paper's two typos in the clean results.
+- Releases are tagged and published by a GitHub Actions workflow when a version bump merges to `main`.
 
 ## [0.2.0]
 
