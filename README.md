@@ -225,6 +225,18 @@ python3 robuser.evaluation.calculate_ce -b results/iemocap_baseline_metrics.json
 
 The script will output the CE and relative CE metrics as defined in the section _Robustness evaluation_ of the paper.
 
+## 📄 Errata: note on the paper
+
+The paper,
+[RobuSER: A Robustness Benchmark for Speech Emotion Recognition](https://doi.org/10.1109/ACII63134.2024.00030)
+(ACII 2024), has two typos in the clean IEMOCAP results of the baseline model:
+
+- Section V-C (page 224) gives the clean UA as 76.81%. The correct value is 78.81%, the one in Table II, from which
+  every ∆UA% in that table is computed.
+- Table III gives the clean error rate as 21.36%. The correct value is 21.64%: the paper defines the error rate as
+  1 − WA, and the clean WA in Table II is 78.36%. `results/iemocap_baseline_metrics.json`, which `calculate_ce` uses
+  for the relative CE, already holds 21.64.
+
 ## 📝 How to contribute
 
 If you want to add support for a new dataset, please refer to the [CONTRIBUTING.md](./CONTRIBUTING.md) file.
